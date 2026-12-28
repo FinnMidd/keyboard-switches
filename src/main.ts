@@ -2,6 +2,7 @@ import '@fontsource-variable/inter/wght.css';
 import './style.css';
 import { ansi75 } from './data/layout';
 import { KeyState } from './input/keyState';
+import { attachPhysicalKeyboard } from './input/physical';
 import { attachPointer } from './input/pointer';
 import { createKeyboard } from './render/keyboard';
 import { loadLegendFont } from './render/legends';
@@ -29,3 +30,12 @@ keys.listen({
 
 const caps = [...keyboard.caps.values()];
 attachPointer(canvas, keys, (x, y) => stage.pick(x, y, caps));
+attachPhysicalKeyboard(window, keys, {
+  focusArea() {
+    const focused = document.activeElement;
+    if (focused === canvas) return 'board';
+    return focused && focused !== document.body ? 'control' : 'page';
+  },
+  leaveBoard: () => canvas.blur(),
+  isMac: navigator.platform.startsWith('Mac'),
+});
