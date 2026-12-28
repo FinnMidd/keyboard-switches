@@ -13,40 +13,66 @@ export interface SwitchDef {
   sound: SwitchSound;
 }
 
+/** Numbered clips in public/sounds, such as mx-black-press-1.wav. */
+const recordings = (id: string, presses: number, releases: number): SwitchSound => {
+  const files = (part: string, count: number) =>
+    Array.from({ length: count }, (_, i) => `${id}-${part}-${i + 1}.wav`);
+  return { press: { files: files('press', presses) }, release: { files: files('release', releases) } };
+};
+
 export const switches: [SwitchDef, ...SwitchDef[]] = [
   {
-    id: 'breeze',
-    name: 'Breeze',
+    id: 'mx-red',
+    name: 'MX Red',
     type: 'linear',
     description: 'Light and smooth all the way down.',
-    stemColor: '#e0525a',
-    feel: { travel: 4, actuation: 2, spring: { top: 30, bottom: 50 }, bump: 0 },
-    sound: {
-      press: {
-        level: 0.8,
-        noise: { cutoff: 5600, decay: 5, gain: 0.8 },
-        modes: [
-          [215, 16, 0.2],
-          [430, 13, 0.32],
-          [910, 9, 0.42],
-          [1760, 6.5, 0.42],
-          [3100, 4.5, 0.32],
-          [5200, 3, 0.2],
-        ],
-        tail: { cutoff: 900, decay: 24, gain: 0.12 },
-      },
-      release: {
-        level: 0.36,
-        noise: { cutoff: 7500, decay: 3.5, gain: 0.7 },
-        modes: [
-          [340, 10, 0.12],
-          [660, 8, 0.24],
-          [1480, 6, 0.42],
-          [2700, 4.5, 0.42],
-          [4500, 3, 0.3],
-        ],
-        tail: { cutoff: 1300, decay: 16, gain: 0.1 },
-      },
-    },
+    stemColor: '#c93a35',
+    feel: { travel: 4, actuation: 2, spring: { top: 30, bottom: 60 }, bump: 0 },
+    sound: recordings('mx-red', 8, 6),
+  },
+  {
+    id: 'mx-brown',
+    name: 'MX Brown',
+    type: 'tactile',
+    description: 'A gentle bump, without a click.',
+    stemColor: '#7b4d30',
+    feel: { travel: 4, actuation: 2, spring: { top: 30, bottom: 60 }, bump: 12 },
+    sound: recordings('mx-brown', 8, 6),
+  },
+  {
+    id: 'mx-blue',
+    name: 'MX Blue',
+    type: 'clicky',
+    description: 'A clear bump with a sharp click.',
+    stemColor: '#3583c6',
+    feel: { travel: 4, actuation: 2.2, spring: { top: 30, bottom: 65 }, bump: 16 },
+    sound: recordings('mx-blue', 8, 6),
+  },
+  {
+    id: 'mx-clear',
+    name: 'MX Clear',
+    type: 'tactile',
+    description: 'A strong bump on a stiff spring.',
+    stemColor: '#eeeeea',
+    feel: { travel: 4, actuation: 2, spring: { top: 40, bottom: 90 }, bump: 18 },
+    sound: recordings('mx-clear', 8, 6),
+  },
+  {
+    id: 'mx-green',
+    name: 'MX Green',
+    type: 'clicky',
+    description: 'Like Blue, with a much heavier spring.',
+    stemColor: '#3a9a5b',
+    feel: { travel: 4, actuation: 2.2, spring: { top: 40, bottom: 95 }, bump: 20 },
+    sound: recordings('mx-green', 8, 6),
+  },
+  {
+    id: 'mx-black',
+    name: 'MX Black',
+    type: 'linear',
+    description: 'Smooth with a firm, heavy spring.',
+    stemColor: '#2b2b2d',
+    feel: { travel: 4, actuation: 2, spring: { top: 40, bottom: 80 }, bump: 0 },
+    sound: recordings('mx-black', 8, 6),
   },
 ];
