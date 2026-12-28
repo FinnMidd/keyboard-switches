@@ -1,6 +1,7 @@
 import '@fontsource-variable/inter/wght.css';
 import './style.css';
 import { ansi75 } from './data/layout';
+import { switches } from './data/switches';
 import { KeyState } from './input/keyState';
 import { attachPhysicalKeyboard } from './input/physical';
 import { attachPointer } from './input/pointer';
@@ -13,7 +14,8 @@ const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
 const stage = createStage(canvas, ansi75.width + 0.9, ansi75.height + 0.9);
 await loadLegendFont();
 const keyboard = createKeyboard(ansi75, stage.renderer.capabilities.getMaxAnisotropy());
-keyboard.setSwitchColors('#6f97cc', '#b9c9de');
+const installed = switches[0];
+keyboard.setSwitchColors(installed.colors.stem, installed.colors.housing);
 stage.scene.add(keyboard.group);
 stage.invalidate();
 
@@ -24,11 +26,7 @@ const setDamping = () => {
 reducedMotion.addEventListener('change', setDamping);
 setDamping();
 
-const animator = new KeyAnimator(
-  { travel: 4, actuation: 2, spring: { top: 35, bottom: 60 }, bump: 0 },
-  keyboard.setKeyDepth,
-  () => reducedMotion.matches,
-);
+const animator = new KeyAnimator(installed.feel, keyboard.setKeyDepth, () => reducedMotion.matches);
 stage.onFrame((dt) => animator.update(dt));
 
 const keys = new KeyState(new Set(ansi75.keys.map((key) => key.code)));
