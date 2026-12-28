@@ -1,19 +1,24 @@
 import {
-  BatchedMesh,
   BoxGeometry,
+  BufferAttribute,
+  type BufferGeometry,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
+  type IUniform,
+  type Material,
   Matrix4,
   Mesh,
+  MeshDepthMaterial,
   MeshStandardMaterial,
   Path,
   Shape,
-  Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Layout } from '../data/layout';
 import { createKeycapGeometry } from './keycap';
 import { createLegendTexture } from './legends';
@@ -31,9 +36,8 @@ const STEM_REST = HOUSING_HEIGHT + mm(2.4);
 
 export interface Keyboard {
   group: Group;
-  caps: BatchedMesh;
-  /** Key code for each instance id in the caps mesh. */
-  codeAt(instance: number): string | undefined;
+  /** One mesh per key, named by its code. Never drawn, only used to find the key under a pointer. */
+  capTargets: Mesh[];
   /** Depth is in millimetres below the resting position. */
   setKeyDepth(code: string, depth: number): void;
   setSwitchColors(stem: string, housing: string): void;
@@ -81,6 +85,33 @@ function createCaseGeometry(layout: Layout): ExtrudeGeometry {
   return geometry;
 }
 
+function tagWithKey(geometry: BufferGeometry, index: number): void {
+  const { count } = geometry.getAttribute('position');
+  geometry.setAttribute('keyIndex', new BufferAttribute(new Float32Array(count).fill(index), 1));
+}
+
+/**
+ * Moves keys in the vertex shader. Rewriting a matrix buffer for every moving key made
+ * integrated GPUs miss frames; a short list of depths costs almost nothing.
+ */
+function sinkWithKeys(material: Material, depths: IUniform<Float32Array>): void {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.keyDepths = depths;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        attribute float keyIndex;
+        uniform float keyDepths[${depths.value.length}];`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        transformed.y -= keyDepths[int(keyIndex + 0.5)];`,
+      );
+  };
+}
+
 export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   const board = new Group();
   const originX = -layout.width / 2;
@@ -121,19 +152,10 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
     roughness: 0.62,
     side: DoubleSide,
   });
-  // Drawing each cap on its own costs too much per frame, so they share one mesh.
-  const geometries = layout.keys.map((key) => createKeycapGeometry(key, layout));
-  const caps = new BatchedMesh(
-    count,
-    geometries.reduce((sum, g) => sum + g.getAttribute('position').count, 0),
-    geometries.reduce((sum, g) => sum + g.getIndex()!.count, 0),
-    capMaterial,
-  );
-  caps.perObjectFrustumCulled = false;
-  caps.sortObjects = false;
-  // Drawn first so everything hidden beneath the caps is skipped cheaply.
-  caps.renderOrder = -1;
-  const switches = new Map<string, { index: number; rest: Vector3 }>();
+  const depths = { value: new Float32Array(count) };
+  const indices = new Map(layout.keys.map((key, i) => [key.code, i]));
+  const capGeometries: BufferGeometry[] = [];
+  const capTargets: Mesh[] = [];
   const matrix = new Matrix4();
   layout.keys.forEach((key, i) => {
     const x = originX + key.x + key.width / 2;
@@ -142,12 +164,24 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
     tops.setMatrixAt(i, matrix.makeTranslation(x, HOUSING_HEIGHT / 2 + mm(1), z));
     stems.setMatrixAt(i, matrix.makeTranslation(x, STEM_REST, z));
 
-    const geometry = geometries[i]!;
-    const instance = caps.addInstance(caps.addGeometry(geometry));
-    caps.setMatrixAt(instance, matrix.makeTranslation(x, CAP_REST, z));
-    geometry.dispose();
-    switches.set(key.code, { index: i, rest: new Vector3(x, 0, z) });
+    const geometry = createKeycapGeometry(key, layout).translate(x, CAP_REST, z);
+    tagWithKey(geometry, i);
+    capGeometries.push(geometry);
+    const target = new Mesh(geometry);
+    target.name = key.code;
+    capTargets.push(target);
   });
+  stems.geometry.setAttribute(
+    'keyIndex',
+    new InstancedBufferAttribute(Float32Array.from(layout.keys, (_, i) => i), 1),
+  );
+
+  const caps = new Mesh(mergeGeometries(capGeometries), capMaterial);
+  const capShadowMaterial = new MeshDepthMaterial({ side: DoubleSide });
+  caps.customDepthMaterial = capShadowMaterial;
+  for (const material of [capMaterial, capShadowMaterial, stemMaterial]) sinkWithKeys(material, depths);
+  // Drawn first so everything hidden beneath the caps is skipped cheaply.
+  caps.renderOrder = -1;
 
   board.add(caseMesh, plate, bases, tops, stems, caps);
   board.traverse((object) => {
@@ -161,19 +195,14 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   board.rotation.x = TYPING_ANGLE;
   board.position.y = CASE_FRONT_DEPTH * Math.cos(TYPING_ANGLE) + front * Math.sin(TYPING_ANGLE);
 
-  const group = new Group();
-  group.add(board);
+  board.updateMatrixWorld();
+  for (const target of capTargets) target.matrixWorld.copy(board.matrixWorld);
   return {
-    group,
-    caps,
-    codeAt: (instance) => layout.keys[instance]?.code,
+    group: board,
+    capTargets,
     setKeyDepth(code, depth) {
-      const found = switches.get(code);
-      if (!found) return;
-      const { index, rest } = found;
-      caps.setMatrixAt(index, matrix.makeTranslation(rest.x, CAP_REST - mm(depth), rest.z));
-      stems.setMatrixAt(index, matrix.makeTranslation(rest.x, STEM_REST - mm(depth), rest.z));
-      stems.instanceMatrix.needsUpdate = true;
+      const index = indices.get(code);
+      if (index !== undefined) depths.value[index] = mm(depth);
     },
     setSwitchColors(stem, housing) {
       stemMaterial.color.set(stem);

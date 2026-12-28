@@ -43,10 +43,7 @@ keys.listen({
   },
 });
 
-attachPointer(canvas, keys, (x, y) => {
-  const instance = stage.pick(x, y, keyboard.caps);
-  return instance === undefined ? undefined : keyboard.codeAt(instance);
-});
+attachPointer(canvas, keys, (x, y) => stage.pick(x, y, keyboard.capTargets));
 attachPhysicalKeyboard(window, keys, {
   focusArea() {
     const focused = document.activeElement;
