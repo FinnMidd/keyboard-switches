@@ -39,3 +39,8 @@ attachPhysicalKeyboard(window, keys, {
   leaveBoard: () => canvas.blur(),
   isMac: navigator.platform.startsWith('Mac'),
 });
+
+const releaseAll = () => keys.releaseAll();
+window.addEventListener('blur', releaseAll);
+window.addEventListener('pagehide', releaseAll);
+document.addEventListener('visibilitychange', releaseAll);
