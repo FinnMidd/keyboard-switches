@@ -1,5 +1,7 @@
 import '@fontsource-variable/inter/wght.css';
 import './style.css';
+import { loadSoundBank } from './audio/bank';
+import { SoundEngine } from './audio/engine';
 import { ansi75 } from './data/layout';
 import { switches } from './data/switches';
 import { KeyState } from './input/keyState';
@@ -29,13 +31,22 @@ setDamping();
 const animator = new KeyAnimator(installed.feel, keyboard.setKeyDepth, () => reducedMotion.matches);
 stage.onFrame((dt) => animator.update(dt));
 
+const sound = new SoundEngine();
+void loadSoundBank(installed.sound).then((bank) => sound.setBank(bank));
+// Touch only counts as a user action when the finger lifts, so listen for both ends.
+for (const type of ['pointerdown', 'pointerup', 'keydown']) {
+  window.addEventListener(type, () => sound.unlock(), { capture: true });
+}
+
 const keys = new KeyState(new Set(ansi75.keys.map((key) => key.code)));
 keys.listen({
   press(code) {
+    sound.press(code);
     animator.setPressed(code, true);
     stage.invalidate();
   },
   release(code) {
+    sound.release(code);
     animator.setPressed(code, false);
     stage.invalidate();
   },
