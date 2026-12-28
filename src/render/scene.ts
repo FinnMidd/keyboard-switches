@@ -5,12 +5,15 @@ import {
   Mesh,
   MeshBasicMaterial,
   NeutralToneMapping,
+  type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Raycaster,
   Scene,
   ShadowMaterial,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -24,6 +27,8 @@ export interface Stage {
   controls: OrbitControls;
   /** Ask for one more frame. Nothing is drawn unless something calls this. */
   invalidate(): void;
+  /** Name of the nearest of these objects under a screen position. */
+  pick(clientX: number, clientY: number, objects: Object3D[]): string | undefined;
 }
 
 const BACKGROUND = '#dfe2e6';
@@ -131,5 +136,17 @@ export function createStage(canvas: HTMLCanvasElement, boardWidth: number, board
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  return { scene, camera, renderer, controls, invalidate };
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+  const pick: Stage['pick'] = (clientX, clientY, objects) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      1 - ((clientY - rect.top) / rect.height) * 2,
+    );
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObjects(objects, false)[0]?.object.name;
+  };
+
+  return { scene, camera, renderer, controls, invalidate, pick };
 }

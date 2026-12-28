@@ -25,10 +25,13 @@ const BEZEL_TOP = mm(3);
 const CASE_FRONT_DEPTH = mm(9);
 const CAP_REST = mm(6.6);
 const HOUSING_HEIGHT = mm(5.4);
+const STEM_REST = HOUSING_HEIGHT + mm(2.4);
 
 export interface Keyboard {
   group: Group;
   caps: Map<string, Mesh>;
+  /** Depth is in millimetres below the resting position. */
+  setKeyDepth(code: string, depth: number): void;
   setSwitchColors(stem: string, housing: string): void;
 }
 
@@ -115,13 +118,14 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
     side: DoubleSide,
   });
   const caps = new Map<string, Mesh>();
+  const indices = new Map(layout.keys.map((key, i) => [key.code, i]));
   const matrix = new Matrix4();
   layout.keys.forEach((key, i) => {
     const x = originX + key.x + key.width / 2;
     const z = originZ + key.y + 0.5;
     bases.setMatrixAt(i, matrix.makeTranslation(x, mm(1), z));
     tops.setMatrixAt(i, matrix.makeTranslation(x, HOUSING_HEIGHT / 2 + mm(1), z));
-    stems.setMatrixAt(i, matrix.makeTranslation(x, HOUSING_HEIGHT + mm(2.4), z));
+    stems.setMatrixAt(i, matrix.makeTranslation(x, STEM_REST, z));
 
     const cap = new Mesh(createKeycapGeometry(key, layout), capMaterial);
     cap.position.set(x, CAP_REST, z);
@@ -145,6 +149,14 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   return {
     group,
     caps,
+    setKeyDepth(code, depth) {
+      const cap = caps.get(code);
+      const index = indices.get(code);
+      if (!cap || index === undefined) return;
+      cap.position.y = CAP_REST - mm(depth);
+      stems.setMatrixAt(index, matrix.makeTranslation(cap.position.x, STEM_REST - mm(depth), cap.position.z));
+      stems.instanceMatrix.needsUpdate = true;
+    },
     setSwitchColors(stem, housing) {
       stemMaterial.color.set(stem);
       housingMaterial.color.set(housing);

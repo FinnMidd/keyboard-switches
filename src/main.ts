@@ -1,6 +1,8 @@
 import '@fontsource-variable/inter/wght.css';
 import './style.css';
 import { ansi75 } from './data/layout';
+import { KeyState } from './input/keyState';
+import { attachPointer } from './input/pointer';
 import { createKeyboard } from './render/keyboard';
 import { loadLegendFont } from './render/legends';
 import { createStage } from './render/scene';
@@ -12,3 +14,18 @@ const keyboard = createKeyboard(ansi75, stage.renderer.capabilities.getMaxAnisot
 keyboard.setSwitchColors('#6f97cc', '#b9c9de');
 stage.scene.add(keyboard.group);
 stage.invalidate();
+
+const keys = new KeyState(new Set(ansi75.keys.map((key) => key.code)));
+keys.listen({
+  press(code) {
+    keyboard.setKeyDepth(code, 4);
+    stage.invalidate();
+  },
+  release(code) {
+    keyboard.setKeyDepth(code, 0);
+    stage.invalidate();
+  },
+});
+
+const caps = [...keyboard.caps.values()];
+attachPointer(canvas, keys, (x, y) => stage.pick(x, y, caps));
