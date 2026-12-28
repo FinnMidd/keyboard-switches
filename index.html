@@ -13,6 +13,16 @@
       role="application"
       aria-label="Mechanical keyboard. Type to play it. Press Escape to leave."
     ></canvas>
+    <div id="volume" class="panel" role="group" aria-label="Sound">
+      <button type="button" aria-label="Mute" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="speaker" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+          <path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+          <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" />
+        </svg>
+      </button>
+      <input type="range" min="0" max="100" step="1" aria-label="Volume" />
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

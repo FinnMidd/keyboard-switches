@@ -11,6 +11,7 @@ import { KeyAnimator } from './render/animation';
 import { createKeyboard } from './render/keyboard';
 import { loadLegendFont } from './render/legends';
 import { createStage } from './render/scene';
+import { setUpVolume } from './ui/volume';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
 const stage = createStage(canvas, ansi75.width + 0.9, ansi75.height + 0.9);
@@ -33,6 +34,7 @@ stage.onFrame((dt) => animator.update(dt));
 
 const sound = new SoundEngine(ansi75);
 void loadSoundBank(installed.sound).then((bank) => sound.setBank(bank));
+setUpVolume(document.querySelector<HTMLElement>('#volume')!, (volume) => sound.setVolume(volume));
 // Touch only counts as a user action when the finger lifts, so listen for both ends.
 for (const type of ['pointerdown', 'pointerup', 'keydown']) {
   window.addEventListener(type, () => sound.unlock(), { capture: true });

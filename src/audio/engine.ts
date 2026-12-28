@@ -27,7 +27,8 @@ function createSoftLimiter(context: AudioContext): WaveShaperNode {
 
 export class SoundEngine {
   private context: AudioContext | undefined;
-  private output: AudioNode | undefined;
+  private output: GainNode | undefined;
+  private volume = 1;
   private bank: SoundBank | undefined;
   private readonly voices: Map<string, Voice>;
   private readonly pans: Map<string, number>;
@@ -42,14 +43,21 @@ export class SoundEngine {
     this.bank = bank;
   }
 
+  /** Takes 0 to 1. Squared, because loudness is not heard in a straight line. */
+  setVolume(volume: number): void {
+    this.volume = volume ** 2;
+    if (this.context && this.output) {
+      this.output.gain.setTargetAtTime(this.inputGain(), this.context.currentTime, 0.01);
+    }
+  }
+
   /** Browsers only allow sound after a user action, so call this from one. */
   unlock(): void {
     if (!this.context) {
       const context = new AudioContext({ latencyHint: 'interactive' });
       const limiter = createSoftLimiter(context);
       const input = context.createGain();
-      // The limiter's curve covers inputs up to 4, so scale down to fit its -1 to 1 range.
-      input.gain.value = HEADROOM / 4;
+      input.gain.value = this.inputGain();
       input.connect(limiter).connect(context.destination);
       this.context = context;
       this.output = input;
@@ -63,6 +71,11 @@ export class SoundEngine {
 
   release(code: string): void {
     this.play('release', code);
+  }
+
+  /** The limiter's curve covers inputs up to 4, so scale down to fit its -1 to 1 range. */
+  private inputGain(): number {
+    return (HEADROOM / 4) * this.volume;
   }
 
   private play(part: 'press' | 'release', code: string): void {
