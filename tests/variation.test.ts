@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { keyPans, keyVoice, nextSample, varyPress } from '../src/audio/variation';
 import { ansi75 } from '../src/data/layout';
 
-const voices = ansi75.keys.map((key) => keyVoice(key.code));
+const keyFor = (code: string) => ansi75.keys.find((key) => key.code === code)!;
+const ordinary = ansi75.keys.filter((key) => !key.stabilised);
+const voices = ordinary.map(keyVoice);
 
 describe('per-key sound', () => {
   it('gives a key the same voice every time', () => {
-    expect(keyVoice('KeyA')).toEqual(keyVoice('KeyA'));
+    expect(keyVoice(keyFor('KeyA'))).toEqual(keyVoice(keyFor('KeyA')));
   });
 
   it('gives every key its own voice', () => {
@@ -23,12 +25,24 @@ describe('per-key sound', () => {
   });
 
   it('varies presses far less than it varies keys', () => {
-    const voice = keyVoice('KeyA');
+    const voice = keyVoice(keyFor('KeyA'));
     for (const extreme of [() => 0, () => 0.999]) {
       const pressed = varyPress(voice, extreme);
       expect(Math.abs(pressed.rate / voice.rate - 1)).toBeLessThan(0.006);
       expect(Math.abs(pressed.tone - voice.tone)).toBeLessThan(0.6);
     }
+  });
+
+  it('makes the stabilised keys deeper and the space bar deepest', () => {
+    const large = ansi75.keys.filter((key) => key.stabilised);
+    expect(large.map((key) => key.code).sort()).toEqual(['Backspace', 'Enter', 'ShiftLeft', 'ShiftRight', 'Space']);
+    const lowest = Math.min(...voices.map((v) => v.rate));
+    for (const key of large) {
+      expect(keyVoice(key).rate).toBeLessThan(lowest);
+      expect(keyVoice(key).rattle).toBeGreaterThan(0);
+    }
+    const space = keyVoice(keyFor('Space')).rate;
+    expect(Math.min(...large.map((key) => keyVoice(key).rate))).toBe(space);
   });
 
   it('pans gently from left to right', () => {

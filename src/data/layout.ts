@@ -13,6 +13,8 @@ export interface KeyDef {
   group: KeyGroup;
   /** Raised bar for finding the home row by touch. */
   homing?: boolean;
+  /** Wide keys that sit on stabilisers and sound deeper. */
+  stabilised?: boolean;
 }
 
 export interface Layout {
@@ -23,7 +25,7 @@ export interface Layout {
 }
 
 type KeySpec = Pick<KeyDef, 'code' | 'legend'> &
-  Partial<Pick<KeyDef, 'shifted' | 'width' | 'group' | 'homing'>>;
+  Partial<Pick<KeyDef, 'shifted' | 'width' | 'group' | 'homing' | 'stabilised'>>;
 
 interface RowSpec {
   profile: Profile;
@@ -70,7 +72,7 @@ export const ansi75 = buildLayout('75% ANSI', [
       }),
       key('Minus', '-', '_'),
       key('Equal', '=', '+'),
-      mod('Backspace', 'Backspace', 2),
+      { ...mod('Backspace', 'Backspace', 2), stabilised: true },
       mod('Home', 'Home'),
     ],
   },
@@ -96,19 +98,19 @@ export const ansi75 = buildLayout('75% ANSI', [
       ...letters('KL'),
       key('Semicolon', ';', ':'),
       key('Quote', "'", '"'),
-      { code: 'Enter', legend: 'Enter', width: 2.25, group: 'accent' },
+      { code: 'Enter', legend: 'Enter', width: 2.25, group: 'accent', stabilised: true },
       mod('PageDown', 'PgDn'),
     ],
   },
   {
     profile: 4,
     keys: [
-      mod('ShiftLeft', 'Shift', 2.25),
+      { ...mod('ShiftLeft', 'Shift', 2.25), stabilised: true },
       ...letters('ZXCVBNM'),
       key('Comma', ',', '<'),
       key('Period', '.', '>'),
       key('Slash', '/', '?'),
-      mod('ShiftRight', 'Shift', 1.75),
+      { ...mod('ShiftRight', 'Shift', 1.75), stabilised: true },
       mod('ArrowUp', '↑'),
       mod('End', 'End'),
     ],
@@ -119,7 +121,7 @@ export const ansi75 = buildLayout('75% ANSI', [
       mod('ControlLeft', 'Ctrl', 1.25),
       mod('MetaLeft', 'Win', 1.25),
       mod('AltLeft', 'Alt', 1.25),
-      { code: 'Space', legend: '', width: 6.25 },
+      { code: 'Space', legend: '', width: 6.25, stabilised: true },
       mod('AltRight', 'Alt'),
       mod('Fn', 'Fn'),
       mod('ControlRight', 'Ctrl'),

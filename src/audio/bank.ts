@@ -14,9 +14,22 @@ export interface SwitchSound {
 export interface SoundBank {
   press: AudioBuffer[];
   release: AudioBuffer[];
+  rattle: AudioBuffer[];
 }
 
 const VARIANTS = 6;
+
+/** The wire under a wide key ticking against its housing. */
+const RATTLE: ImpactSound = {
+  level: 0.09,
+  noise: { cutoff: 9000, decay: 2.5, gain: 0.5 },
+  modes: [
+    [1950, 7, 0.4],
+    [3350, 6, 0.5],
+    [5600, 4, 0.3],
+  ],
+  tail: { cutoff: 2500, decay: 10, gain: 0.15 },
+};
 
 async function load(source: SoundSource, seed: number): Promise<AudioBuffer[]> {
   if ('files' in source) {
@@ -39,6 +52,10 @@ async function load(source: SoundSource, seed: number): Promise<AudioBuffer[]> {
 }
 
 export async function loadSoundBank(sound: SwitchSound): Promise<SoundBank> {
-  const [press, release] = await Promise.all([load(sound.press, 100), load(sound.release, 200)]);
-  return { press, release };
+  const [press, release, rattle] = await Promise.all([
+    load(sound.press, 100),
+    load(sound.release, 200),
+    load(RATTLE, 300),
+  ]);
+  return { press, release, rattle };
 }

@@ -6,6 +6,9 @@ import { keyPans, keyVoice, nextSample, varyPress, type Voice } from './variatio
 const FRESH_FOR = 150;
 const HEADROOM = 0.5;
 const TONE_FREQUENCY = 2200;
+const BODY_FREQUENCY = 280;
+/** Seconds after the knock that each end of the stabiliser wire ticks. */
+const RATTLE_TICKS = [0.007, 0.016];
 
 /** Leaves quiet sounds untouched and rounds off peaks, with none of a compressor's delay. */
 function createSoftLimiter(context: AudioContext): WaveShaperNode {
@@ -31,7 +34,7 @@ export class SoundEngine {
   private readonly lastPlayed = new Map<keyof SoundBank, number>();
 
   constructor(layout: Layout) {
-    this.voices = new Map(layout.keys.map((key) => [key.code, keyVoice(key.code)]));
+    this.voices = new Map(layout.keys.map((key) => [key.code, keyVoice(key)]));
     this.pans = keyPans(layout);
   }
 
@@ -62,7 +65,7 @@ export class SoundEngine {
     this.play('release', code);
   }
 
-  private play(part: keyof SoundBank, code: string): void {
+  private play(part: 'press' | 'release', code: string): void {
     const context = this.context;
     if (!context) return;
     if (context.state !== 'running') {
@@ -75,28 +78,51 @@ export class SoundEngine {
     this.start(part, code);
   }
 
-  private start(part: keyof SoundBank, code: string): void {
+  private start(part: 'press' | 'release', code: string): void {
     const { context, output } = this;
-    const buffers = this.bank?.[part];
     const base = this.voices.get(code);
-    if (!context || !output || !buffers?.length || !base) return;
-
-    const index = nextSample(buffers.length, this.lastPlayed.get(part) ?? -1);
-    this.lastPlayed.set(part, index);
+    if (!context || !output || !base) return;
     const voice = varyPress(base);
 
-    const source = context.createBufferSource();
-    source.buffer = buffers[index]!;
-    source.playbackRate.value = voice.rate;
+    const pan = context.createStereoPanner();
+    pan.pan.value = this.pans.get(code) ?? 0;
+    pan.connect(output);
+
     const tone = context.createBiquadFilter();
     tone.type = 'highshelf';
     tone.frequency.value = TONE_FREQUENCY;
     tone.gain.value = voice.tone;
-    const gain = context.createGain();
-    gain.gain.value = voice.gain;
-    const pan = context.createStereoPanner();
-    pan.pan.value = this.pans.get(code) ?? 0;
-    source.connect(tone).connect(gain).connect(pan).connect(output);
-    source.start();
+    const knock = context.createGain();
+    knock.gain.value = voice.gain;
+    tone.connect(knock).connect(pan);
+    if (voice.body > 0) {
+      const body = context.createBiquadFilter();
+      body.type = 'lowshelf';
+      body.frequency.value = BODY_FREQUENCY;
+      body.gain.value = voice.body;
+      body.connect(tone);
+      this.startSample(part, body, voice.rate);
+    } else {
+      this.startSample(part, tone, voice.rate);
+    }
+
+    if (voice.rattle > 0) {
+      const rattle = context.createGain();
+      rattle.gain.value = voice.rattle * (part === 'press' ? 1 : 0.6);
+      rattle.connect(pan);
+      for (const delay of RATTLE_TICKS) this.startSample('rattle', rattle, 1, delay * (0.8 + Math.random() * 0.4));
+    }
+  }
+
+  private startSample(part: keyof SoundBank, destination: AudioNode, rate: number, delay = 0): void {
+    const buffers = this.bank?.[part];
+    if (!this.context || !buffers?.length) return;
+    const index = nextSample(buffers.length, this.lastPlayed.get(part) ?? -1);
+    this.lastPlayed.set(part, index);
+    const source = this.context.createBufferSource();
+    source.buffer = buffers[index]!;
+    source.playbackRate.value = rate;
+    source.connect(destination);
+    source.start(delay ? this.context.currentTime + delay : 0);
   }
 }

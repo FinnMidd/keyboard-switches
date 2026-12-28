@@ -1,4 +1,4 @@
-import type { Layout } from '../data/layout';
+import type { KeyDef, Layout } from '../data/layout';
 import { createRandom } from './synth';
 
 /** Adjustments applied to a switch's basic sound when it plays. */
@@ -8,6 +8,10 @@ export interface Voice {
   gain: number;
   /** Treble boost or cut in decibels. */
   tone: number;
+  /** Bass boost in decibels. */
+  body: number;
+  /** Loudness of the stabiliser rattle, 0 for keys without one. */
+  rattle: number;
 }
 
 const KEY_SPREAD = { rate: 0.02, gain: 0.09, tone: 2.2 };
@@ -20,21 +24,33 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
-/** A key's own fixed character. The same code always gives the same voice. */
-export function keyVoice(code: string): Voice {
+/** A key's own fixed character. The same key always gives the same voice. */
+export function keyVoice({ code, width, stabilised }: Pick<KeyDef, 'code' | 'width' | 'stabilised'>): Voice {
   const random = createRandom(hash(code));
   const spread = (amount: number) => (random() * 2 - 1) * amount;
-  return {
+  const voice: Voice = {
     rate: 1 + spread(KEY_SPREAD.rate),
     gain: 1 + spread(KEY_SPREAD.gain),
     tone: spread(KEY_SPREAD.tone),
+    body: 0,
+    rattle: 0,
   };
+  if (stabilised) {
+    // The space bar is far wider than the others, so it goes lowest.
+    voice.rate *= 0.9 - 0.02 * (width - 1.75);
+    voice.gain *= 1.12;
+    voice.tone -= 1.5;
+    voice.body = 4 + 0.5 * (width - 1.75);
+    voice.rattle = 1;
+  }
+  return voice;
 }
 
 /** The slight difference between one press and the next. */
 export function varyPress(voice: Voice, random: () => number = Math.random): Voice {
   const spread = (amount: number) => (random() * 2 - 1) * amount;
   return {
+    ...voice,
     rate: voice.rate * (1 + spread(PRESS_SPREAD.rate)),
     gain: voice.gain * (1 + spread(PRESS_SPREAD.gain)),
     tone: voice.tone + spread(PRESS_SPREAD.tone),
