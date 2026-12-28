@@ -40,7 +40,7 @@ export interface Keyboard {
   capTargets: Mesh[];
   /** Depth is in millimetres below the resting position. */
   setKeyDepth(code: string, depth: number): void;
-  setSwitchColors(stem: string, housing: string): void;
+  setStemColor(color: string): void;
 }
 
 function roundedRect<T extends Path>(path: T, halfW: number, halfD: number, r: number): T {
@@ -127,7 +127,7 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   );
   plate.position.y = -mm(0.75);
 
-  const housingMaterial = new MeshStandardMaterial({ roughness: 0.35 });
+  const housingMaterial = new MeshStandardMaterial({ color: '#7d858f', roughness: 0.5 });
   const stemMaterial = new MeshStandardMaterial({ roughness: 0.4 });
   const count = layout.keys.length;
   const bases = new InstancedMesh(
@@ -204,9 +204,8 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
       const index = indices.get(code);
       if (index !== undefined) depths.value[index] = mm(depth);
     },
-    setSwitchColors(stem, housing) {
-      stemMaterial.color.set(stem);
-      housingMaterial.color.set(housing);
+    setStemColor(color) {
+      stemMaterial.color.set(color);
     },
   };
 }

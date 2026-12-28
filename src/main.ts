@@ -18,7 +18,7 @@ const stage = createStage(canvas, ansi75.width + 0.9, ansi75.height + 0.9);
 await loadLegendFont();
 const keyboard = createKeyboard(ansi75, stage.renderer.capabilities.getMaxAnisotropy());
 const installed = switches[0];
-keyboard.setSwitchColors(installed.colors.stem, installed.colors.housing);
+keyboard.setStemColor(installed.stemColor);
 stage.scene.add(keyboard.group);
 stage.invalidate();
 

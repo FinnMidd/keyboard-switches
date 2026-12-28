@@ -8,7 +8,7 @@ export interface SwitchDef {
   name: string;
   type: SwitchType;
   description: string;
-  colors: { stem: string; housing: string };
+  stemColor: string;
   feel: SwitchFeel;
   sound: SwitchSound;
 }
@@ -19,7 +19,7 @@ export const switches: [SwitchDef, ...SwitchDef[]] = [
     name: 'Breeze',
     type: 'linear',
     description: 'Light and smooth all the way down.',
-    colors: { stem: '#e0525a', housing: '#d8c3c6' },
+    stemColor: '#e0525a',
     feel: { travel: 4, actuation: 2, spring: { top: 30, bottom: 50 }, bump: 0 },
     sound: {
       press: {
