@@ -4,7 +4,7 @@ import { keyPans, keyVoice, nextSample, varyPress, type Voice } from './variatio
 
 /** Longest wait, in ms, for audio to start before a queued sound is too stale to play. */
 const FRESH_FOR = 150;
-const HEADROOM = 0.5;
+const HEADROOM = 0.35;
 const TONE_FREQUENCY = 2200;
 const BODY_FREQUENCY = 280;
 /** Seconds after the knock that each end of the stabiliser wire ticks. */
@@ -28,7 +28,7 @@ function createSoftLimiter(context: AudioContext): WaveShaperNode {
 export class SoundEngine {
   private context: AudioContext | undefined;
   private output: GainNode | undefined;
-  private volume = 1;
+  private muted = false;
   private bank: SoundBank | undefined;
   private readonly voices: Map<string, Voice>;
   private readonly pans: Map<string, number>;
@@ -43,9 +43,8 @@ export class SoundEngine {
     this.bank = bank;
   }
 
-  /** Takes 0 to 1. Squared, because loudness is not heard in a straight line. */
-  setVolume(volume: number): void {
-    this.volume = volume ** 2;
+  setMuted(muted: boolean): void {
+    this.muted = muted;
     if (this.context && this.output) {
       this.output.gain.setTargetAtTime(this.inputGain(), this.context.currentTime, 0.01);
     }
@@ -75,7 +74,7 @@ export class SoundEngine {
 
   /** The limiter's curve covers inputs up to 4, so scale down to fit its -1 to 1 range. */
   private inputGain(): number {
-    return (HEADROOM / 4) * this.volume;
+    return this.muted ? 0 : HEADROOM / 4;
   }
 
   private play(part: 'press' | 'release', code: string): void {
