@@ -4,6 +4,7 @@ import { ansi75 } from './data/layout';
 import { KeyState } from './input/keyState';
 import { attachPhysicalKeyboard } from './input/physical';
 import { attachPointer } from './input/pointer';
+import { KeyAnimator } from './render/animation';
 import { createKeyboard } from './render/keyboard';
 import { loadLegendFont } from './render/legends';
 import { createStage } from './render/scene';
@@ -16,14 +17,28 @@ keyboard.setSwitchColors('#6f97cc', '#b9c9de');
 stage.scene.add(keyboard.group);
 stage.invalidate();
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const setDamping = () => {
+  stage.controls.enableDamping = !reducedMotion.matches;
+};
+reducedMotion.addEventListener('change', setDamping);
+setDamping();
+
+const animator = new KeyAnimator(
+  { travel: 4, actuation: 2, spring: { top: 35, bottom: 60 }, bump: 0 },
+  keyboard.setKeyDepth,
+  () => reducedMotion.matches,
+);
+stage.onFrame((dt) => animator.update(dt));
+
 const keys = new KeyState(new Set(ansi75.keys.map((key) => key.code)));
 keys.listen({
   press(code) {
-    keyboard.setKeyDepth(code, 4);
+    animator.setPressed(code, true);
     stage.invalidate();
   },
   release(code) {
-    keyboard.setKeyDepth(code, 0);
+    animator.setPressed(code, false);
     stage.invalidate();
   },
 });

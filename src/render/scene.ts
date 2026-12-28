@@ -20,6 +20,9 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+/** Runs before each frame. Return true to keep frames coming. */
+export type FrameUpdate = (dt: number) => boolean;
+
 export interface Stage {
   scene: Scene;
   camera: PerspectiveCamera;
@@ -27,6 +30,7 @@ export interface Stage {
   controls: OrbitControls;
   /** Ask for one more frame. Nothing is drawn unless something calls this. */
   invalidate(): void;
+  onFrame(update: FrameUpdate): void;
   /** Name of the nearest of these objects under a screen position. */
   pick(clientX: number, clientY: number, objects: Object3D[]): string | undefined;
 }
@@ -98,11 +102,19 @@ export function createStage(canvas: HTMLCanvasElement, boardWidth: number, board
   controls.maxAzimuthAngle = 0.9;
 
   let queued = false;
-  const frame = () => {
+  let previous = 0;
+  const updates: FrameUpdate[] = [];
+  const frame = (now: number) => {
     queued = false;
+    // After an idle spell there is no previous frame to measure from.
+    const dt = previous ? Math.min((now - previous) / 1000, 0.05) : 1 / 60;
+    let active = false;
+    for (const update of updates) active = update(dt) || active;
+    if (active) invalidate();
     // With damping on, update() fires "change" while the camera is still gliding.
     controls.update();
     renderer.render(scene, camera);
+    previous = queued ? now : 0;
   };
   const invalidate = () => {
     if (queued) return;
@@ -148,5 +160,13 @@ export function createStage(canvas: HTMLCanvasElement, boardWidth: number, board
     return raycaster.intersectObjects(objects, false)[0]?.object.name;
   };
 
-  return { scene, camera, renderer, controls, invalidate, pick };
+  return {
+    scene,
+    camera,
+    renderer,
+    controls,
+    invalidate,
+    onFrame: (update) => updates.push(update),
+    pick,
+  };
 }
