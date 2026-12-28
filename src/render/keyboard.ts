@@ -1,6 +1,7 @@
 import { DoubleSide, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { Layout } from '../data/layout';
 import { createKeycapGeometry } from './keycap';
+import { createLegendTexture } from './legends';
 import { mm } from './units';
 
 const CAP_REST = mm(6.6);
@@ -10,13 +11,13 @@ export interface Keyboard {
   caps: Map<string, Mesh>;
 }
 
-export function createKeyboard(layout: Layout): Keyboard {
+export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   const group = new Group();
   const originX = -layout.width / 2;
   const originZ = -layout.height / 2;
 
   const capMaterial = new MeshStandardMaterial({
-    color: '#eaecee',
+    map: createLegendTexture(layout, anisotropy),
     vertexColors: true,
     roughness: 0.62,
     side: DoubleSide,
