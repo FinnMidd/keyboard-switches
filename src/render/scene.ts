@@ -36,6 +36,11 @@ export interface Stage {
 }
 
 const BACKGROUND = '#dfe2e6';
+/** Keeps large high-density windows within reach of integrated graphics. */
+const MAX_PIXELS = 2_200_000;
+const SLOW_FRAME_MS = 21;
+const FRAMES_PER_CHECK = 40;
+const MIN_QUALITY = 0.7;
 const VIEW_DIRECTION = new Vector3(0, 0.86, 0.72).normalize();
 
 function createContactShadow(width: number, depth: number): Mesh {
@@ -103,11 +108,24 @@ export function createStage(canvas: HTMLCanvasElement, boardWidth: number, board
 
   let queued = false;
   let previous = 0;
+  let quality = 1;
+  const recent: number[] = [];
+  /** Lowers the resolution a step if frames are slow for a while, not just once. */
+  const checkSpeed = (gap: number) => {
+    recent.push(gap);
+    if (recent.length < FRAMES_PER_CHECK) return;
+    const median = recent.sort((a, b) => a - b)[FRAMES_PER_CHECK / 2]!;
+    recent.length = 0;
+    if (median < SLOW_FRAME_MS || quality <= MIN_QUALITY) return;
+    quality -= 0.15;
+    resize();
+  };
   const updates: FrameUpdate[] = [];
   const frame = (now: number) => {
     queued = false;
     // After an idle spell there is no previous frame to measure from.
     const dt = previous ? Math.min((now - previous) / 1000, 0.05) : 1 / 60;
+    if (previous) checkSpeed(now - previous);
     let active = false;
     for (const update of updates) active = update(dt) || active;
     if (active) invalidate();
@@ -127,7 +145,8 @@ export function createStage(canvas: HTMLCanvasElement, boardWidth: number, board
   const resize = () => {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const affordable = Math.sqrt(MAX_PIXELS / (clientWidth * clientHeight));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, affordable) * quality);
     renderer.setSize(clientWidth, clientHeight, false);
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
