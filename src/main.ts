@@ -37,7 +37,9 @@ const banks = new Map<SwitchDef, Promise<SoundBank>>(
   switches.map((entry) => [entry, loadSoundBank(entry.sound)]),
 );
 let installed: SwitchDef;
-setUpPicker(document.querySelector<HTMLElement>('#picker')!, switches, (choice) => {
+const pickerButton = document.querySelector<HTMLButtonElement>('#picker')!;
+const switchMenu = document.querySelector<HTMLElement>('#switch-menu')!;
+setUpPicker(pickerButton, switchMenu, switches, (choice) => {
   installed = choice;
   keyboard.setStemColor(choice.stemColor);
   animator.feel = choice.feel;

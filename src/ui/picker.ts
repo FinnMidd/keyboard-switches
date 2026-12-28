@@ -1,14 +1,33 @@
 import type { SwitchDef } from '../data/switches';
 import { readSetting, saveSetting } from './storage';
 
-/** Radio buttons, so arrow keys and screen readers work without extra code. */
+function element(tag: string, className: string, text = ''): HTMLElement {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function createSwatch(entry: SwitchDef): HTMLElement {
+  const swatch = element('span', 'swatch');
+  swatch.style.backgroundColor = entry.stemColor;
+  return swatch;
+}
+
+/** The menu holds radio buttons, so arrow keys and screen readers work without extra code. */
 export function setUpPicker(
-  root: HTMLElement,
+  button: HTMLButtonElement,
+  menu: HTMLElement,
   switches: [SwitchDef, ...SwitchDef[]],
   choose: (choice: SwitchDef) => void,
 ): void {
   const saved = readSetting('switch');
   const current = switches.find((entry) => entry.id === saved) ?? switches[0];
+
+  const install = (entry: SwitchDef) => {
+    button.replaceChildren(createSwatch(entry), element('span', 'name', entry.name));
+    choose(entry);
+  };
 
   for (const entry of switches) {
     const input = document.createElement('input');
@@ -18,25 +37,28 @@ export function setUpPicker(
     input.checked = entry === current;
     input.addEventListener('change', () => {
       saveSetting('switch', entry.id);
-      choose(entry);
-      label.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      install(entry);
     });
 
-    const swatch = document.createElement('span');
-    swatch.className = 'swatch';
-    swatch.style.backgroundColor = entry.stemColor;
-    const name = document.createElement('span');
-    name.className = 'name';
-    name.textContent = entry.name;
-    const type = document.createElement('span');
-    type.className = 'type';
-    type.textContent = entry.type;
-
     const label = document.createElement('label');
-    label.title = entry.description;
-    label.append(input, swatch, name, type);
-    root.append(label);
+    label.append(
+      input,
+      createSwatch(entry),
+      element('span', 'name', entry.name),
+      element('span', 'type', entry.type),
+      element('span', 'description', entry.description),
+    );
+    label.addEventListener('pointerup', () => setTimeout(() => menu.hidePopover()));
+    menu.append(label);
   }
-  choose(current);
-  root.querySelector(':checked')?.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+  menu.addEventListener('toggle', () => {
+    if (menu.matches(':popover-open') && document.activeElement === button) {
+      menu.querySelector<HTMLInputElement>('input:checked')?.focus();
+    }
+  });
+  menu.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') menu.hidePopover();
+  });
+  install(current);
 }
