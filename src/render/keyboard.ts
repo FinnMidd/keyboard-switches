@@ -1,4 +1,5 @@
 import {
+  BatchedMesh,
   BoxGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -10,6 +11,7 @@ import {
   MeshStandardMaterial,
   Path,
   Shape,
+  Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Layout } from '../data/layout';
@@ -29,7 +31,9 @@ const STEM_REST = HOUSING_HEIGHT + mm(2.4);
 
 export interface Keyboard {
   group: Group;
-  caps: Map<string, Mesh>;
+  caps: BatchedMesh;
+  /** Key code for each instance id in the caps mesh. */
+  codeAt(instance: number): string | undefined;
   /** Depth is in millimetres below the resting position. */
   setKeyDepth(code: string, depth: number): void;
   setSwitchColors(stem: string, housing: string): void;
@@ -96,7 +100,7 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   const stemMaterial = new MeshStandardMaterial({ roughness: 0.4 });
   const count = layout.keys.length;
   const bases = new InstancedMesh(
-    new RoundedBoxGeometry(mm(15.6), mm(2.4), mm(15.6), 2, mm(0.5)),
+    new RoundedBoxGeometry(mm(15.6), mm(2.4), mm(15.6), 1, mm(0.5)),
     housingMaterial,
     count,
   );
@@ -117,8 +121,19 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
     roughness: 0.62,
     side: DoubleSide,
   });
-  const caps = new Map<string, Mesh>();
-  const indices = new Map(layout.keys.map((key, i) => [key.code, i]));
+  // Drawing each cap on its own costs too much per frame, so they share one mesh.
+  const geometries = layout.keys.map((key) => createKeycapGeometry(key, layout));
+  const caps = new BatchedMesh(
+    count,
+    geometries.reduce((sum, g) => sum + g.getAttribute('position').count, 0),
+    geometries.reduce((sum, g) => sum + g.getIndex()!.count, 0),
+    capMaterial,
+  );
+  caps.perObjectFrustumCulled = false;
+  caps.sortObjects = false;
+  // Drawn first so everything hidden beneath the caps is skipped cheaply.
+  caps.renderOrder = -1;
+  const switches = new Map<string, { index: number; rest: Vector3 }>();
   const matrix = new Matrix4();
   layout.keys.forEach((key, i) => {
     const x = originX + key.x + key.width / 2;
@@ -127,17 +142,19 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
     tops.setMatrixAt(i, matrix.makeTranslation(x, HOUSING_HEIGHT / 2 + mm(1), z));
     stems.setMatrixAt(i, matrix.makeTranslation(x, STEM_REST, z));
 
-    const cap = new Mesh(createKeycapGeometry(key, layout), capMaterial);
-    cap.position.set(x, CAP_REST, z);
-    cap.name = key.code;
-    caps.set(key.code, cap);
-    board.add(cap);
+    const geometry = geometries[i]!;
+    const instance = caps.addInstance(caps.addGeometry(geometry));
+    caps.setMatrixAt(instance, matrix.makeTranslation(x, CAP_REST, z));
+    geometry.dispose();
+    switches.set(key.code, { index: i, rest: new Vector3(x, 0, z) });
   });
 
-  board.add(caseMesh, plate, bases, tops, stems);
+  board.add(caseMesh, plate, bases, tops, stems, caps);
   board.traverse((object) => {
     object.castShadow = object.receiveShadow = true;
   });
+  // These sit in the caps' shade, so their own shadows are never seen.
+  plate.castShadow = bases.castShadow = tops.castShadow = stems.castShadow = false;
 
   // Lift the tilted board so its underside rests exactly on the desk at y = 0.
   const front = layout.height / 2 + WELL_CLEARANCE + BEZEL;
@@ -149,12 +166,13 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   return {
     group,
     caps,
+    codeAt: (instance) => layout.keys[instance]?.code,
     setKeyDepth(code, depth) {
-      const cap = caps.get(code);
-      const index = indices.get(code);
-      if (!cap || index === undefined) return;
-      cap.position.y = CAP_REST - mm(depth);
-      stems.setMatrixAt(index, matrix.makeTranslation(cap.position.x, STEM_REST - mm(depth), cap.position.z));
+      const found = switches.get(code);
+      if (!found) return;
+      const { index, rest } = found;
+      caps.setMatrixAt(index, matrix.makeTranslation(rest.x, CAP_REST - mm(depth), rest.z));
+      stems.setMatrixAt(index, matrix.makeTranslation(rest.x, STEM_REST - mm(depth), rest.z));
       stems.instanceMatrix.needsUpdate = true;
     },
     setSwitchColors(stem, housing) {

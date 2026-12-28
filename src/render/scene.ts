@@ -1,11 +1,11 @@
 import {
+  type BatchedMesh,
   CanvasTexture,
   Color,
   DirectionalLight,
   Mesh,
   MeshBasicMaterial,
   NeutralToneMapping,
-  type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
@@ -31,8 +31,8 @@ export interface Stage {
   /** Ask for one more frame. Nothing is drawn unless something calls this. */
   invalidate(): void;
   onFrame(update: FrameUpdate): void;
-  /** Name of the nearest of these objects under a screen position. */
-  pick(clientX: number, clientY: number, objects: Object3D[]): string | undefined;
+  /** Instance id of the nearest part of a batched mesh under a screen position. */
+  pick(clientX: number, clientY: number, mesh: BatchedMesh): number | undefined;
 }
 
 const BACKGROUND = '#dfe2e6';
@@ -150,14 +150,14 @@ export function createStage(canvas: HTMLCanvasElement, boardWidth: number, board
 
   const raycaster = new Raycaster();
   const pointer = new Vector2();
-  const pick: Stage['pick'] = (clientX, clientY, objects) => {
+  const pick: Stage['pick'] = (clientX, clientY, mesh) => {
     const rect = canvas.getBoundingClientRect();
     pointer.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       1 - ((clientY - rect.top) / rect.height) * 2,
     );
     raycaster.setFromCamera(pointer, camera);
-    return raycaster.intersectObjects(objects, false)[0]?.object.name;
+    return raycaster.intersectObject(mesh, false)[0]?.batchId;
   };
 
   return {

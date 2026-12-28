@@ -25,10 +25,10 @@ const BACK_TAPER = mm(1.1);
 const EDGE_RADIUS = mm(0.9);
 const DISH_DEPTH = mm(0.75);
 
-const CORNER_STEPS = 6;
-const WALL_STEPS = 5;
-const EDGE_STEPS = 6;
-const TOP_STEPS = 7;
+const CORNER_STEPS = 5;
+const WALL_STEPS = 3;
+const EDGE_STEPS = 4;
+const TOP_STEPS = 4;
 
 /** Points round a rounded rectangle. Every ring has the same count so rings can be joined up. */
 function ring(halfW: number, halfD: number, radius: number, straightSteps: number): [number, number][] {
@@ -66,7 +66,7 @@ export function createKeycapGeometry(key: KeyDef, layout: Layout): BufferGeometr
   const topHalfW = halfW - SIDE_TAPER;
   const topHalfD = halfD - (FRONT_TAPER + BACK_TAPER) / 2;
   const topShift = (BACK_TAPER - FRONT_TAPER) / 2;
-  const straightSteps = Math.max(8, Math.round(key.width * 6));
+  const straightSteps = Math.max(5, Math.round(key.width * 3));
 
   const positions: number[] = [];
   const uvs: number[] = [];
