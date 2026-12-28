@@ -26,11 +26,11 @@ import { mm } from './units';
 
 const TYPING_ANGLE = (6 * Math.PI) / 180;
 const BEZEL = mm(8);
-const WELL_CLEARANCE = mm(0.8);
+const WELL_CLEARANCE = mm(0.4);
 /** Heights above the plate, which sits at y = 0. */
-const BEZEL_TOP = mm(3);
+const BEZEL_TOP = mm(6.8);
 const CASE_FRONT_DEPTH = mm(9);
-const CAP_REST = mm(6.6);
+const CAP_REST = mm(5);
 const HOUSING_HEIGHT = mm(5.4);
 const STEM_REST = HOUSING_HEIGHT + mm(2.4);
 
@@ -123,7 +123,7 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   );
   const plate = new Mesh(
     new BoxGeometry(layout.width + mm(5), mm(1.5), layout.height + mm(5)),
-    new MeshStandardMaterial({ color: '#aeb6bf', roughness: 0.5, metalness: 0.5 }),
+    new MeshStandardMaterial({ color: '#7d858f', roughness: 0.6, metalness: 0.3 }),
   );
   plate.position.y = -mm(0.75);
 
