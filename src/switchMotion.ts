@@ -21,7 +21,6 @@ const FINGER_FORCE = 115;
 const ACCELERATION_PER_GRAM = 65;
 const DRAG = 14;
 const BUMP_HALF_WIDTH = 0.7;
-const TOP_BOUNCE = 0.22;
 const STEP = 1 / 1000;
 
 function resistance(feel: SwitchFeel, depth: number): number {
@@ -44,11 +43,8 @@ export function advance(motion: KeyMotion, pressed: boolean, feel: SwitchFeel, d
       if (pressed) return false;
     } else if (motion.depth <= 0) {
       motion.depth = 0;
-      motion.velocity *= -TOP_BOUNCE;
-      if (!pressed && motion.velocity < 15) {
-        motion.velocity = 0;
-        return false;
-      }
+      motion.velocity = 0;
+      if (!pressed) return false;
     }
   }
   return true;
