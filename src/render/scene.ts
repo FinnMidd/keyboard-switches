@@ -82,14 +82,16 @@ export function createStage(canvas: HTMLCanvasElement, boardWidth: number, board
   const sun = new DirectionalLight('#fffaf3', 1.7);
   sun.position.set(-9, 12, -5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 9;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.radius = 6;
   sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 8, bottom: -8, near: 1, far: 32 });
+  // Fits the board as the sun sees it, with room for the soft edge.
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 9, bottom: -8, near: 1, far: 32 });
   scene.add(sun);
 
   const desk = new Mesh(
-    new PlaneGeometry(200, 200).rotateX(-Math.PI / 2),
+    // Only as big as the shadow can reach, because every pixel of it costs a shadow lookup.
+    new PlaneGeometry(boardWidth + 5, boardDepth + 5).rotateX(-Math.PI / 2),
     // Draws only the shadow, so the desk blends into the background with no horizon line.
     new ShadowMaterial({ opacity: 0.13 }),
   );
