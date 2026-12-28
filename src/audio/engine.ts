@@ -4,7 +4,7 @@ import { keyPans, keyVoice, nextSample, varyPress, type Voice } from './variatio
 
 /** Longest wait, in ms, for audio to start before a queued sound is too stale to play. */
 const FRESH_FOR = 150;
-const HEADROOM = 0.35;
+const HEADROOM = 0.6;
 const TONE_FREQUENCY = 2200;
 const BODY_FREQUENCY = 280;
 /** Seconds after the knock that each end of the stabiliser wire ticks. */
