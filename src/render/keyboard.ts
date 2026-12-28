@@ -1,13 +1,17 @@
 import {
   BoxGeometry,
+  CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   Path,
   Shape,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Layout } from '../data/layout';
 import { createKeycapGeometry } from './keycap';
 import { createLegendTexture } from './legends';
@@ -20,10 +24,12 @@ const WELL_CLEARANCE = mm(0.8);
 const BEZEL_TOP = mm(3);
 const CASE_FRONT_DEPTH = mm(9);
 const CAP_REST = mm(6.6);
+const HOUSING_HEIGHT = mm(5.4);
 
 export interface Keyboard {
   group: Group;
   caps: Map<string, Mesh>;
+  setSwitchColors(stem: string, housing: string): void;
 }
 
 function roundedRect<T extends Path>(path: T, halfW: number, halfD: number, r: number): T {
@@ -83,6 +89,25 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
   );
   plate.position.y = -mm(0.75);
 
+  const housingMaterial = new MeshStandardMaterial({ roughness: 0.35 });
+  const stemMaterial = new MeshStandardMaterial({ roughness: 0.4 });
+  const count = layout.keys.length;
+  const bases = new InstancedMesh(
+    new RoundedBoxGeometry(mm(15.6), mm(2.4), mm(15.6), 2, mm(0.5)),
+    housingMaterial,
+    count,
+  );
+  const tops = new InstancedMesh(
+    // Four radial segments make a tapered square; the radius is measured to its corner.
+    new CylinderGeometry(mm(11) / Math.SQRT2, mm(14.6) / Math.SQRT2, HOUSING_HEIGHT, 4)
+      .rotateY(Math.PI / 4)
+      .toNonIndexed(),
+    housingMaterial,
+    count,
+  );
+  tops.geometry.computeVertexNormals();
+  const stems = new InstancedMesh(new BoxGeometry(mm(7), mm(4.4), mm(5.5)), stemMaterial, count);
+
   const capMaterial = new MeshStandardMaterial({
     map: createLegendTexture(layout, anisotropy),
     vertexColors: true,
@@ -90,9 +115,14 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
     side: DoubleSide,
   });
   const caps = new Map<string, Mesh>();
-  layout.keys.forEach((key) => {
+  const matrix = new Matrix4();
+  layout.keys.forEach((key, i) => {
     const x = originX + key.x + key.width / 2;
     const z = originZ + key.y + 0.5;
+    bases.setMatrixAt(i, matrix.makeTranslation(x, mm(1), z));
+    tops.setMatrixAt(i, matrix.makeTranslation(x, HOUSING_HEIGHT / 2 + mm(1), z));
+    stems.setMatrixAt(i, matrix.makeTranslation(x, HOUSING_HEIGHT + mm(2.4), z));
+
     const cap = new Mesh(createKeycapGeometry(key, layout), capMaterial);
     cap.position.set(x, CAP_REST, z);
     cap.name = key.code;
@@ -100,7 +130,7 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
     board.add(cap);
   });
 
-  board.add(caseMesh, plate);
+  board.add(caseMesh, plate, bases, tops, stems);
   board.traverse((object) => {
     object.castShadow = object.receiveShadow = true;
   });
@@ -112,5 +142,12 @@ export function createKeyboard(layout: Layout, anisotropy: number): Keyboard {
 
   const group = new Group();
   group.add(board);
-  return { group, caps };
+  return {
+    group,
+    caps,
+    setSwitchColors(stem, housing) {
+      stemMaterial.color.set(stem);
+      housingMaterial.color.set(housing);
+    },
+  };
 }
