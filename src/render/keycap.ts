@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, CapsuleGeometry, Float32BufferAttribute } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { KeyDef, Layout, Profile } from '../data/layout';
 import { mm } from './units';
 
@@ -145,5 +146,17 @@ export function createKeycapGeometry(key: KeyDef, layout: Layout): BufferGeometr
   for (let i = (rings - 1) * count; i < rings * count; i++) {
     normals.setXYZ(i, 0, Math.cos(tilt), Math.sin(tilt));
   }
-  return geometry;
+  if (!key.homing) return geometry;
+
+  const barZ = topShift + topHalfD - mm(2.4);
+  const bar = new CapsuleGeometry(mm(0.38), mm(4.6), 6, 12)
+    .rotateZ(Math.PI / 2)
+    .translate(0, height + surfaceOffset(0, barZ) + mm(0.06), barZ);
+  const barVertices = bar.getAttribute('position').count;
+  // Every bar vertex samples one blank spot of the cap's own colour, clear of the legend.
+  const u = (key.x + key.width / 2) / layout.width;
+  const v = 1 - (key.y + 0.5 + barZ) / layout.height;
+  bar.setAttribute('uv', new Float32BufferAttribute(Array.from({ length: barVertices }, () => [u, v]).flat(), 2));
+  bar.setAttribute('color', new Float32BufferAttribute(new Array(barVertices * 3).fill(1), 3));
+  return mergeGeometries([geometry, bar]);
 }

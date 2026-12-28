@@ -18,6 +18,10 @@ describe('75% ANSI layout', () => {
     }
   });
 
+  it('puts homing bars on F and J only', () => {
+    expect(ansi75.keys.filter((k) => k.homing).map((k) => k.code)).toEqual(['KeyF', 'KeyJ']);
+  });
+
   it('maps the digit row to the right codes', () => {
     const digits = ansi75.keys.filter((k) => k.code.startsWith('Digit'));
     expect(digits.map((k) => `${k.code} ${k.legend} ${k.shifted}`)).toEqual([

@@ -11,6 +11,8 @@ export interface KeyDef {
   width: number;
   profile: Profile;
   group: KeyGroup;
+  /** Raised bar for finding the home row by touch. */
+  homing?: boolean;
 }
 
 export interface Layout {
@@ -21,7 +23,7 @@ export interface Layout {
 }
 
 type KeySpec = Pick<KeyDef, 'code' | 'legend'> &
-  Partial<Pick<KeyDef, 'shifted' | 'width' | 'group'>>;
+  Partial<Pick<KeyDef, 'shifted' | 'width' | 'group' | 'homing'>>;
 
 interface RowSpec {
   profile: Profile;
@@ -87,7 +89,11 @@ export const ansi75 = buildLayout('75% ANSI', [
     profile: 3,
     keys: [
       mod('CapsLock', 'Caps Lock', 1.75),
-      ...letters('ASDFGHJKL'),
+      ...letters('ASD'),
+      { ...key('KeyF', 'F'), homing: true },
+      ...letters('GH'),
+      { ...key('KeyJ', 'J'), homing: true },
+      ...letters('KL'),
       key('Semicolon', ';', ':'),
       key('Quote', "'", '"'),
       { code: 'Enter', legend: 'Enter', width: 2.25, group: 'accent' },
