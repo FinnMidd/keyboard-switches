@@ -6,6 +6,8 @@ A 3D mechanical keyboard you can play in the browser. Intended for testing out d
 
 It comes with MX Red, Brown, Blue, Clear, Green and Black. The sounds are cut from real recordings, except Green, which is adapted from the Blue recording. Sources and licences are in [CREDITS.md](CREDITS.md).
 
+![The keyboard seen up close from the left, looking along the space bar](docs/screenshot-angle.jpg)
+
 ## Running it
 
 You need [Node.js](https://nodejs.org/) 22.12 or newer.
