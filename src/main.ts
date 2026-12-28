@@ -31,7 +31,7 @@ setDamping();
 const animator = new KeyAnimator(installed.feel, keyboard.setKeyDepth, () => reducedMotion.matches);
 stage.onFrame((dt) => animator.update(dt));
 
-const sound = new SoundEngine();
+const sound = new SoundEngine(ansi75);
 void loadSoundBank(installed.sound).then((bank) => sound.setBank(bank));
 // Touch only counts as a user action when the finger lifts, so listen for both ends.
 for (const type of ['pointerdown', 'pointerup', 'keydown']) {
