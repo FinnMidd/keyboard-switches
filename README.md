@@ -2,6 +2,8 @@
 
 A 3D mechanical keyboard you can play in the browser. Intended for testing out different Cherry MX switches. Select a switch then type on your own keyboard, click the keys or tap them. Each switch has its own sound and feel.
 
+**[Try it live](https://finnmidd.github.io/keyboard-switches/)**
+
 ![A white 75% keyboard with blue Esc and Enter keys, and a switch menu in the corner](docs/screenshot.jpg)
 
 It comes with MX Red, Brown, Blue, Clear, Green and Black. The sounds are cut from real recordings, except Green, which is adapted from the Blue recording. Sources and licences are in [CREDITS.md](CREDITS.md).
